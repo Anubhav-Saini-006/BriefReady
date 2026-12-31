@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { flushSync } from 'react-dom'
 import Header from './components/Header'
 import RequestInputScreen from './components/RequestInputScreen'
 import ResultsScreen from './components/ResultsScreen'
@@ -6,6 +7,31 @@ import { analyzeProjectRequest, checkHealth } from './services/api'
 
 const MIN_CHARS = 10
 const MAX_CHARS = 10000
+const THEME_STORAGE_KEY = 'briefready-theme'
+
+function getInitialTheme() {
+  try {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY)
+    if (saved === 'dark' || saved === 'light') {
+      return saved
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+  return 'light'
+}
+
+function applyThemeToDom(theme) {
+  const isDark = theme === 'dark'
+  document.documentElement.classList.toggle('dark', isDark)
+  document.body.classList.toggle('dark', isDark)
+  document.documentElement.style.colorScheme = theme
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, theme)
+  } catch {
+    // Ignore storage access errors
+  }
+}
 
 function cloneBriefFromAnalysis(analysis) {
   return {
@@ -30,6 +56,7 @@ function cloneQuestionsFromAnalysis(analysis) {
 }
 
 export default function App() {
+  const [theme, setTheme] = useState(getInitialTheme)
   const [requestText, setRequestText] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [validationError, setValidationError] = useState('')
@@ -42,9 +69,46 @@ export default function App() {
   const [briefDraft, setBriefDraft] = useState(null)
 
   useEffect(() => {
+    applyThemeToDom(theme)
+  }, [theme])
+
+  useEffect(() => {
     // Pre-warm hosted backend (e.g., Render free tier) when user opens the app
     checkHealth()
   }, [])
+
+  const handleToggleTheme = () => {
+    const next = theme === 'dark' ? 'light' : 'dark'
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+    if (typeof document.startViewTransition !== 'function' || prefersReducedMotion) {
+      applyThemeToDom(next)
+      setTheme(next)
+      return
+    }
+
+    const root = document.documentElement
+    const radius = Math.ceil(Math.hypot(window.innerWidth / 2, window.innerHeight / 2))
+    root.style.setProperty('--theme-radius', `${radius}px`)
+    root.classList.remove('theme-to-light', 'theme-to-dark')
+    root.classList.add(next === 'light' ? 'theme-to-light' : 'theme-to-dark', 'theme-switching')
+
+    const transition = document.startViewTransition(() => {
+      flushSync(() => {
+        applyThemeToDom(next)
+        setTheme(next)
+      })
+    })
+
+    transition.ready.finally(() => {
+      root.classList.remove('theme-switching')
+    })
+    transition.finished.finally(() => {
+      root.classList.remove('theme-to-light', 'theme-to-dark')
+    })
+  }
 
   const handleAnalyze = async () => {
     const trimmed = requestText.trim()
@@ -73,6 +137,7 @@ export default function App() {
       setDeliverables(cloneDeliverablesFromAnalysis(result))
       setQuestions(cloneQuestionsFromAnalysis(result))
       setBriefDraft(cloneBriefFromAnalysis(result))
+      window.scrollTo({ top: 0, behavior: 'smooth' })
     } catch (err) {
       setErrorMessage(err.message || 'Analysis failed. Please try again.')
     } finally {
@@ -84,6 +149,15 @@ export default function App() {
     setAnalysis(null)
     setErrorMessage('')
     setValidationError('')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const handleLogoClick = () => {
+    if (analysis) {
+      handleBackToInput()
+    } else {
+      window.location.reload()
+    }
   }
 
   const handleResetDraft = () => {
@@ -185,44 +259,52 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <Header showBackAction={Boolean(analysis)} onBackToInput={handleBackToInput} />
+    <div className={theme === 'dark' ? 'dark' : ''}>
+      <div className="min-h-screen bg-slate-50 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
+        <Header
+          showBackAction={Boolean(analysis)}
+          onBackToInput={handleBackToInput}
+          onLogoClick={handleLogoClick}
+          theme={theme}
+          onToggleTheme={handleToggleTheme}
+        />
 
-      {analysis && briefDraft ? (
-        <ResultsScreen
-          analysis={analysis}
-          deliverables={deliverables}
-          questions={questions}
-          briefDraft={briefDraft}
-          onToggleDeliverableComplete={handleToggleDeliverableComplete}
-          onUpdateDeliverableTitle={handleUpdateDeliverableTitle}
-          onToggleDeliverableStatus={handleToggleDeliverableStatus}
-          onAddDeliverable={handleAddDeliverable}
-          onDeleteDeliverable={handleDeleteDeliverable}
-          onUpdateQuestion={handleUpdateQuestion}
-          onUpdateQuestionPriority={handleUpdateQuestionPriority}
-          onAddQuestion={handleAddQuestion}
-          onDeleteQuestion={handleDeleteQuestion}
-          onChangeBriefOverview={handleChangeBriefOverview}
-          onUpdateBriefListItem={handleUpdateBriefListItem}
-          onRemoveBriefListItem={handleRemoveBriefListItem}
-          onAddBriefListItem={handleAddBriefListItem}
-          onResetDraft={handleResetDraft}
-        />
-      ) : (
-        <RequestInputScreen
-          requestText={requestText}
-          onChangeText={setRequestText}
-          onAnalyze={handleAnalyze}
-          isLoading={isLoading}
-          errorMessage={errorMessage}
-          validationError={validationError}
-          onClearError={() => {
-            setValidationError('')
-            setErrorMessage('')
-          }}
-        />
-      )}
+        {analysis && briefDraft ? (
+          <ResultsScreen
+            analysis={analysis}
+            deliverables={deliverables}
+            questions={questions}
+            briefDraft={briefDraft}
+            onToggleDeliverableComplete={handleToggleDeliverableComplete}
+            onUpdateDeliverableTitle={handleUpdateDeliverableTitle}
+            onToggleDeliverableStatus={handleToggleDeliverableStatus}
+            onAddDeliverable={handleAddDeliverable}
+            onDeleteDeliverable={handleDeleteDeliverable}
+            onUpdateQuestion={handleUpdateQuestion}
+            onUpdateQuestionPriority={handleUpdateQuestionPriority}
+            onAddQuestion={handleAddQuestion}
+            onDeleteQuestion={handleDeleteQuestion}
+            onChangeBriefOverview={handleChangeBriefOverview}
+            onUpdateBriefListItem={handleUpdateBriefListItem}
+            onRemoveBriefListItem={handleRemoveBriefListItem}
+            onAddBriefListItem={handleAddBriefListItem}
+            onResetDraft={handleResetDraft}
+          />
+        ) : (
+          <RequestInputScreen
+            requestText={requestText}
+            onChangeText={setRequestText}
+            onAnalyze={handleAnalyze}
+            isLoading={isLoading}
+            errorMessage={errorMessage}
+            validationError={validationError}
+            onClearError={() => {
+              setValidationError('')
+              setErrorMessage('')
+            }}
+          />
+        )}
+      </div>
     </div>
   )
 }

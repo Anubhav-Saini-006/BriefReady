@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Info, ShieldCheck } from 'lucide-react'
-import AnalysisFindings from './AnalysisFindings'
+import { Info } from 'lucide-react'
+import { ConfirmedCard, MissingCard, UnclearCard } from './AnalysisFindings'
 import ClientQuestionsPanel from './ClientQuestionsPanel'
 import DeliverablesChecklist from './DeliverablesChecklist'
 import EditableBriefPanel from './EditableBriefPanel'
@@ -29,84 +29,72 @@ export default function ResultsScreen({
   const [activeEvidence, setActiveEvidence] = useState(null)
 
   return (
-    <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      {/* Results Header & Summary */}
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Project Brief Review
-          </h1>
-          <p className="mt-1 max-w-3xl text-sm text-slate-600">{analysis.project_summary}</p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
-          <span className="rounded-full bg-emerald-50 px-3 py-1 text-emerald-700 ring-1 ring-emerald-200">
-            {analysis.confirmed_requirements.length} Confirmed
-          </span>
-          <span className="rounded-full bg-amber-50 px-3 py-1 text-amber-800 ring-1 ring-amber-200">
-            {analysis.unclear_requirements.length} Unclear
-          </span>
-          <span className="rounded-full bg-orange-50 px-3 py-1 text-orange-800 ring-1 ring-orange-200">
-            {analysis.missing_information.length} Missing
-          </span>
-          <span className="rounded-full bg-indigo-50 px-3 py-1 text-indigo-700 ring-1 ring-indigo-200">
-            {questions.length} Questions
-          </span>
-        </div>
-      </div>
-
-      {/* Human Oversight Notice */}
-      <div className="mb-6 flex items-start gap-2.5 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-600 shadow-sm">
-        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" />
-        <p>
-          <span className="font-semibold text-slate-800">Human review required:</span> This brief
-          is an AI-assisted draft ({analysis.model_used}). Unresolved items remain marked as{' '}
-          <span className="font-medium text-slate-800">To be confirmed</span>—verify all details
-          before sharing with your client.
-        </p>
-      </div>
-
-      {analysis.validation_warnings && analysis.validation_warnings.length > 0 && (
-        <div className="mb-6 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+    <div>
+      {/* Results Header & Summary (slides up on scroll) */}
+      <div className="mx-auto max-w-7xl px-4 pb-5 pt-7 sm:px-6 lg:px-8">
+        <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="font-semibold">Backend Evidence Check Adjustments</p>
-            <ul className="mt-1 list-disc space-y-0.5 pl-4">
-              {analysis.validation_warnings.map((warning, idx) => (
-                <li key={idx}>{warning}</li>
-              ))}
-            </ul>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+              Project Brief Review
+            </h1>
+            <p className="mt-1 max-w-3xl text-sm text-slate-600 dark:text-slate-400">
+              {analysis.project_summary}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+            <span className="rounded-full bg-emerald-50 px-3 py-1 text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-800">
+              {analysis.confirmed_requirements.length} Confirmed
+            </span>
+            <span className="rounded-full bg-amber-50 px-3 py-1 text-amber-800 ring-1 ring-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800">
+              {analysis.unclear_requirements.length} Unclear
+            </span>
+            <span className="rounded-full bg-orange-50 px-3 py-1 text-orange-800 ring-1 ring-orange-200 dark:bg-orange-950/60 dark:text-orange-300 dark:ring-orange-800">
+              {analysis.missing_information.length} Missing
+            </span>
+            <span className="rounded-full bg-indigo-50 px-3 py-1 text-indigo-700 ring-1 ring-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:ring-indigo-800">
+              {questions.length} Questions
+            </span>
           </div>
         </div>
-      )}
 
-      {/* Main Two-Column Responsive Layout */}
-      <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
-        {/* Left Column: Original Request & Structured Findings */}
-        <div className="space-y-6 lg:col-span-6">
-          <OriginalRequestPanel
-            originalRequest={analysis.original_request}
-            activeEvidence={activeEvidence}
-          />
-          <AnalysisFindings
+        {analysis.validation_warnings && analysis.validation_warnings.length > 0 && (
+          <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" />
+            <div>
+              <p className="font-semibold">Backend Evidence Check Adjustments</p>
+              <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                {analysis.validation_warnings.map((warning, idx) => (
+                  <li key={idx}>{warning}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Full-Width Sticky Original Request (sticks to top-0 as header slides up) */}
+      <OriginalRequestPanel
+        originalRequest={analysis.original_request}
+        activeEvidence={activeEvidence}
+      />
+
+      <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+        {/* Row 1: Confirmed vs Unclear */}
+        <div className="grid gap-6 lg:grid-cols-2">
+          <ConfirmedCard
             confirmed={analysis.confirmed_requirements}
+            onSelectEvidence={setActiveEvidence}
+          />
+          <UnclearCard
             unclear={analysis.unclear_requirements}
-            missing={analysis.missing_information}
             onSelectEvidence={setActiveEvidence}
           />
         </div>
 
-        {/* Right Column: Deliverables, Questions, Editable Brief */}
-        <div className="space-y-6 lg:col-span-6">
-          <DeliverablesChecklist
-            deliverables={deliverables}
-            onToggleComplete={onToggleDeliverableComplete}
-            onUpdateTitle={onUpdateDeliverableTitle}
-            onToggleStatus={onToggleDeliverableStatus}
-            onAddDeliverable={onAddDeliverable}
-            onDeleteDeliverable={onDeleteDeliverable}
-          />
-
+        {/* Row 2: Missing Decisions vs Client Clarification Questions */}
+        <div className="grid gap-6 lg:grid-cols-2">
+          <MissingCard missing={analysis.missing_information} />
           <ClientQuestionsPanel
             questions={questions}
             onUpdateQuestion={onUpdateQuestion}
@@ -114,7 +102,20 @@ export default function ResultsScreen({
             onAddQuestion={onAddQuestion}
             onDeleteQuestion={onDeleteQuestion}
           />
+        </div>
 
+        {/* Row 3: Deliverables Checklist */}
+        <DeliverablesChecklist
+          deliverables={deliverables}
+          onToggleComplete={onToggleDeliverableComplete}
+          onUpdateTitle={onUpdateDeliverableTitle}
+          onToggleStatus={onToggleDeliverableStatus}
+          onAddDeliverable={onAddDeliverable}
+          onDeleteDeliverable={onDeleteDeliverable}
+        />
+
+        {/* Row 4: Separate Bottom Section — Editable Project Brief */}
+        <div className="border-t border-slate-200 pt-6 dark:border-slate-800">
           <EditableBriefPanel
             briefDraft={briefDraft}
             deliverables={deliverables}
@@ -126,7 +127,7 @@ export default function ResultsScreen({
             onResetBrief={onResetDraft}
           />
         </div>
-      </div>
-    </main>
+      </main>
+    </div>
   )
 }
