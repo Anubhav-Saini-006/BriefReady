@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Header from './components/Header'
 import RequestInputScreen from './components/RequestInputScreen'
 import ResultsScreen from './components/ResultsScreen'
-import { analyzeProjectRequest } from './services/api'
+import { analyzeProjectRequest, checkHealth } from './services/api'
 
 const MIN_CHARS = 10
 const MAX_CHARS = 10000
@@ -40,6 +40,11 @@ export default function App() {
   const [deliverables, setDeliverables] = useState([])
   const [questions, setQuestions] = useState([])
   const [briefDraft, setBriefDraft] = useState(null)
+
+  useEffect(() => {
+    // Pre-warm hosted backend (e.g., Render free tier) when user opens the app
+    checkHealth()
+  }, [])
 
   const handleAnalyze = async () => {
     const trimmed = requestText.trim()

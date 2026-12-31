@@ -21,10 +21,16 @@ def create_app() -> FastAPI:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,
+        allow_origin_regex=settings.cors_origin_regex.strip() or None,
         allow_credentials=False,
         allow_methods=["GET", "POST", "OPTIONS"],
         allow_headers=["Content-Type"],
     )
+
+    @app.get("/", tags=["health"])
+    def root() -> dict[str, str]:
+        """Friendly root endpoint for platform probes."""
+        return {"service": "BriefReady API", "health": "/api/health"}
 
     app.include_router(health_router)
     app.include_router(analyze_router)
