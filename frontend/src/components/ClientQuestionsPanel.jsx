@@ -1,0 +1,185 @@
+import { useState } from 'react'
+import { Check, Copy, MessageSquareQuote, Plus, Trash2 } from 'lucide-react'
+import { copyToClipboard, formatQuestionsAsPlainText } from '../utils/clipboard'
+
+export default function ClientQuestionsPanel({
+  questions,
+  onUpdateQuestion,
+  onUpdatePriority,
+  onAddQuestion,
+  onDeleteQuestion,
+}) {
+  const [newQuestion, setNewQuestion] = useState('')
+  const [newPriority, setNewPriority] = useState('high')
+  const [copiedId, setCopiedId] = useState(null)
+  const [copyAllStatus, setCopyAllStatus] = useState(null)
+
+  const handleCopyOne = async (item) => {
+    const res = await copyToClipboard(item.question)
+    if (res.ok) {
+      setCopiedId(item.id)
+      setTimeout(() => setCopiedId((prev) => (prev === item.id ? null : prev)), 2000)
+    } else {
+      setCopyAllStatus({ ok: false, message: res.error })
+    }
+  }
+
+  const handleCopyAll = async () => {
+    const text = formatQuestionsAsPlainText(questions)
+    const res = await copyToClipboard(text)
+    if (res.ok) {
+      setCopyAllStatus({ ok: true, message: 'All questions copied!' })
+    } else {
+      setCopyAllStatus({ ok: false, message: res.error })
+    }
+    setTimeout(() => setCopyAllStatus(null), 2500)
+  }
+
+  const handleAdd = (event) => {
+    event.preventDefault()
+    const trimmed = newQuestion.trim()
+    if (!trimmed) return
+    onAddQuestion(trimmed, newPriority)
+    setNewQuestion('')
+  }
+
+  return (
+    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <MessageSquareQuote className="h-5 w-5 text-indigo-600" />
+          <h2 className="text-base font-semibold text-slate-900">Client Clarification Questions</h2>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleCopyAll}
+          disabled={questions.length === 0}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          {copyAllStatus?.ok ? (
+            <>
+              <Check className="h-3.5 w-3.5 text-emerald-600" />
+              Copied All
+            </>
+          ) : (
+            <>
+              <Copy className="h-3.5 w-3.5" />
+              Copy All Questions
+            </>
+          )}
+        </button>
+      </div>
+
+      {copyAllStatus && !copyAllStatus.ok && (
+        <p className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+          {copyAllStatus.message}
+        </p>
+      )}
+
+      <div className="space-y-2.5">
+        {questions.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
+            No open questions needed right now. You can add custom questions below.
+          </p>
+        ) : (
+          questions.map((item, idx) => {
+            const isHigh = item.priority === 'high'
+            return (
+              <div
+                key={item.id}
+                className="rounded-xl border border-slate-200 bg-slate-50/70 p-3"
+              >
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-semibold text-slate-500">Q{idx + 1}</span>
+                    <select
+                      value={item.priority}
+                      onChange={(e) => onUpdatePriority(item.id, e.target.value)}
+                      aria-label={`Priority for question ${idx + 1}`}
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold focus:outline-none ${
+                        isHigh
+                          ? 'bg-rose-100 text-rose-800'
+                          : 'bg-sky-100 text-sky-800'
+                      }`}
+                    >
+                      <option value="high">High Priority</option>
+                      <option value="medium">Medium Priority</option>
+                    </select>
+                    {item.related_to && (
+                      <span className="text-[11px] text-slate-500">
+                        Topic: {item.related_to}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => handleCopyOne(item)}
+                      className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 transition hover:bg-slate-50"
+                    >
+                      {copiedId === item.id ? (
+                        <>
+                          <Check className="h-3 w-3 text-emerald-600" />
+                          Copied
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3 w-3" />
+                          Copy
+                        </>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onDeleteQuestion(item.id)}
+                      aria-label={`Delete question ${idx + 1}`}
+                      className="rounded-md p-1 text-slate-400 transition hover:bg-red-50 hover:text-red-600"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                <textarea
+                  rows={2}
+                  value={item.question}
+                  onChange={(e) => onUpdateQuestion(item.id, e.target.value)}
+                  aria-label={`Edit question ${idx + 1}`}
+                  className="w-full resize-y rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+                />
+              </div>
+            )
+          })
+        )}
+      </div>
+
+      <form onSubmit={handleAdd} className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
+        <input
+          type="text"
+          value={newQuestion}
+          onChange={(e) => setNewQuestion(e.target.value)}
+          placeholder="Add a clarification question..."
+          className="min-w-[200px] flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+        />
+        <select
+          value={newPriority}
+          onChange={(e) => setNewPriority(e.target.value)}
+          aria-label="New question priority"
+          className="rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none"
+        >
+          <option value="high">High Priority</option>
+          <option value="medium">Medium Priority</option>
+        </select>
+        <button
+          type="submit"
+          className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-slate-800"
+        >
+          <Plus className="h-3.5 w-3.5" />
+          Add
+        </button>
+      </form>
+    </section>
+  )
+}
