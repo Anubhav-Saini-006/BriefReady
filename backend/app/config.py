@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     """Runtime settings for the BriefReady API."""
 
     groq_api_key: str = ""
-    groq_model: str = "llama-3.3-70b-versatile"
+    groq_model: str = "openai/gpt-oss-120b"
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     cors_origin_regex: str = ""
     max_request_chars: int = 10000

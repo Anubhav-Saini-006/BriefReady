@@ -235,8 +235,9 @@ def validate_and_normalize_analysis(
                 )
             )
 
-    # Sort high priority first while preserving relative order
+    # Sort high priority first while preserving relative order, and keep up to 7 concise questions
     questions.sort(key=lambda q: 0 if q.priority == "high" else 1)
+    questions = questions[:7]
     for idx, q in enumerate(questions, start=1):
         q.id = f"q-{idx}"
 

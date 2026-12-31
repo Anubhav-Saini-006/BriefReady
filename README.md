@@ -68,7 +68,7 @@ Client requests sent over chat or email often state a high-level goal (*"Build a
 3. Open `backend\.env` and paste your real key:
    ```env
    GROQ_API_KEY=gsk_your_actual_key_here
-   GROQ_MODEL=llama-3.3-70b-versatile
+   GROQ_MODEL=openai/gpt-oss-120b
    ```
    *(Never commit `backend/.env`—it is ignored in `.gitignore`.)*
 
@@ -116,7 +116,7 @@ This repo includes [render.yaml](render.yaml) and `backend/.python-version`.
    - **Health Check Path:** `/api/health`
 3. Environment Variables on Render:
    - `GROQ_API_KEY` = your Groq API key
-   - `GROQ_MODEL` = `llama-3.3-70b-versatile`
+   - `GROQ_MODEL` = `openai/gpt-oss-120b`
    - `CORS_ORIGINS` = your Vercel URL (e.g. `https://brief-ready.vercel.app`)
    - `CORS_ORIGIN_REGEX` = `https://.*\.vercel\.app` *(allows Vercel preview deployments too)*
 
@@ -148,5 +148,5 @@ This repo includes `frontend/vercel.json`.
 - Multi-language request analysis.
 
 ## 12. AI & External Service Disclosures
-- **External AI Service:** Groq API (`GROQ_MODEL`, default `llama-3.3-70b-versatile`) is used for structured requirement extraction and brief drafting.
+- **External AI Service:** Groq API (`GROQ_MODEL`, default `openai/gpt-oss-120b`) is used for structured requirement extraction and brief drafting.
 - **Development Assistance:** Built using Google Antigravity AI coding assistant during the hackathon build window.
