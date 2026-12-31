@@ -28,6 +28,10 @@ export default function ResultsScreen({
 }) {
   const [activeEvidence, setActiveEvidence] = useState(null)
 
+  const handleToggleEvidence = (evidence) => {
+    setActiveEvidence((prev) => (prev === evidence ? null : evidence))
+  }
+
   return (
     <div>
       {/* Results Header & Summary (slides up on scroll) */}
@@ -85,10 +89,12 @@ export default function ResultsScreen({
           <ConfirmedCard
             confirmed={analysis.confirmed_requirements}
             onSelectEvidence={setActiveEvidence}
+            onToggleEvidence={handleToggleEvidence}
           />
           <UnclearCard
             unclear={analysis.unclear_requirements}
             onSelectEvidence={setActiveEvidence}
+            onToggleEvidence={handleToggleEvidence}
           />
         </div>
 

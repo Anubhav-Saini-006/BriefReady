@@ -49,76 +49,75 @@ def call_groq_analysis(project_request: str, settings: Settings) -> Dict[str, An
             status_code=503,
         )
 
-    client = Groq(
-        api_key=settings.groq_api_key.strip(),
-        timeout=float(settings.groq_timeout_seconds),
-    )
-
     messages = build_analysis_messages(project_request)
     last_parse_error: Exception | None = None
 
-    for attempt in range(2):
-        try:
-            completion = client.chat.completions.create(
-                model=settings.groq_model.strip(),
-                messages=messages,  # type: ignore[arg-type]
-                temperature=0.1,
-                max_tokens=2800,
-                response_format={"type": "json_object"},
-            )
-        except AuthenticationError:
-            raise AnalyzerServiceError(
-                "The configured Groq API key was rejected. Please verify GROQ_API_KEY in backend/.env.",
-                status_code=502,
-            )
-        except RateLimitError:
-            raise AnalyzerServiceError(
-                "The Groq AI service is temporarily rate-limited. Please wait a moment and try again.",
-                status_code=429,
-            )
-        except APITimeoutError:
-            raise AnalyzerServiceError(
-                "The AI analysis request timed out. Please try again.",
-                status_code=504,
-            )
-        except APIConnectionError:
-            raise AnalyzerServiceError(
-                "Unable to connect to the Groq AI service. Check network connectivity and try again.",
-                status_code=503,
-            )
-        except APIStatusError as exc:
-            status = getattr(exc, "status_code", 502) or 502
-            if status in (400, 404):
+    with Groq(
+        api_key=settings.groq_api_key.strip(),
+        timeout=float(settings.groq_timeout_seconds),
+    ) as client:
+        for attempt in range(2):
+            try:
+                completion = client.chat.completions.create(
+                    model=settings.groq_model.strip(),
+                    messages=messages,  # type: ignore[arg-type]
+                    temperature=0.1,
+                    max_tokens=2800,
+                    response_format={"type": "json_object"},
+                )
+            except AuthenticationError:
                 raise AnalyzerServiceError(
-                    f"The configured Groq model '{settings.groq_model}' could not process this request. Verify GROQ_MODEL in backend/.env.",
+                    "The configured Groq API key was rejected. Please verify GROQ_API_KEY in backend/.env.",
                     status_code=502,
                 )
-            raise AnalyzerServiceError(
-                "The AI service returned an unexpected error. Please try again shortly.",
-                status_code=502,
-            )
-        except Exception:
-            raise AnalyzerServiceError(
-                "An unexpected error occurred while contacting the AI service.",
-                status_code=502,
-            )
+            except RateLimitError:
+                raise AnalyzerServiceError(
+                    "The Groq AI service is temporarily rate-limited. Please wait a moment and try again.",
+                    status_code=429,
+                )
+            except APITimeoutError:
+                raise AnalyzerServiceError(
+                    "The AI analysis request timed out. Please try again.",
+                    status_code=504,
+                )
+            except APIConnectionError:
+                raise AnalyzerServiceError(
+                    "Unable to connect to the Groq AI service. Check network connectivity and try again.",
+                    status_code=503,
+                )
+            except APIStatusError as exc:
+                status = getattr(exc, "status_code", 502) or 502
+                if status in (400, 404):
+                    raise AnalyzerServiceError(
+                        f"The configured Groq model '{settings.groq_model}' could not process this request. Verify GROQ_MODEL in backend/.env.",
+                        status_code=502,
+                    )
+                raise AnalyzerServiceError(
+                    "The AI service returned an unexpected error. Please try again shortly.",
+                    status_code=502,
+                )
+            except Exception:
+                raise AnalyzerServiceError(
+                    "An unexpected error occurred while contacting the AI service.",
+                    status_code=502,
+                )
 
-        content = ""
-        if completion.choices and completion.choices[0].message:
-            content = completion.choices[0].message.content or ""
+            content = ""
+            if completion.choices and completion.choices[0].message:
+                content = completion.choices[0].message.content or ""
 
-        try:
-            return _extract_json_object(content)
-        except (json.JSONDecodeError, ValueError) as exc:
-            last_parse_error = exc
-            if attempt == 0:
-                messages = messages + [
-                    {"role": "assistant", "content": content},
-                    {
-                        "role": "user",
-                        "content": "Your previous output was not valid JSON. Return ONLY a single valid JSON object matching the required schema.",
-                    },
-                ]
+            try:
+                return _extract_json_object(content)
+            except (json.JSONDecodeError, ValueError) as exc:
+                last_parse_error = exc
+                if attempt == 0:
+                    messages = messages + [
+                        {"role": "assistant", "content": content},
+                        {
+                            "role": "user",
+                            "content": "Your previous output was not valid JSON. Return ONLY a single valid JSON object matching the required schema.",
+                        },
+                    ]
 
     raise AnalyzerServiceError(
         "The AI returned an invalid response format and could not be verified. Please retry your analysis.",

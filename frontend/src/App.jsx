@@ -3,11 +3,17 @@ import { flushSync } from 'react-dom'
 import Header from './components/Header'
 import RequestInputScreen from './components/RequestInputScreen'
 import ResultsScreen from './components/ResultsScreen'
+import { MAX_REQUEST_CHARS, MIN_REQUEST_CHARS } from './constants/validation'
 import { analyzeProjectRequest, checkHealth } from './services/api'
 
-const MIN_CHARS = 10
-const MAX_CHARS = 10000
 const THEME_STORAGE_KEY = 'briefready-theme'
+
+function createCustomId(prefix) {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `${prefix}-${crypto.randomUUID()}`
+  }
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+}
 
 function getInitialTheme() {
   try {
@@ -70,11 +76,9 @@ export default function App() {
 
   useEffect(() => {
     applyThemeToDom(theme)
-  }, [theme])
-
-  useEffect(() => {
     // Pre-warm hosted backend (e.g., Render free tier) when user opens the app
     checkHealth()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const handleToggleTheme = () => {
@@ -119,14 +123,16 @@ export default function App() {
       setValidationError('Please paste a project request before analyzing.')
       return
     }
-    if (trimmed.length < MIN_CHARS) {
+    if (trimmed.length < MIN_REQUEST_CHARS) {
       setValidationError(
-        `Your request is too short (minimum ${MIN_CHARS} characters). Add a little more detail so BriefReady can review it.`
+        `Your request is too short (minimum ${MIN_REQUEST_CHARS} characters). Add a little more detail so BriefReady can review it.`
       )
       return
     }
-    if (trimmed.length > MAX_CHARS) {
-      setValidationError(`Project request exceeds the ${MAX_CHARS.toLocaleString()}-character limit.`)
+    if (trimmed.length > MAX_REQUEST_CHARS) {
+      setValidationError(
+        `Project request exceeds the ${MAX_REQUEST_CHARS.toLocaleString()}-character limit.`
+      )
       return
     }
 
@@ -195,7 +201,7 @@ export default function App() {
     setDeliverables((prev) => [
       ...prev,
       {
-        id: `del-custom-${Date.now()}`,
+        id: createCustomId('del-custom'),
         title,
         status,
         completed: false,
@@ -220,7 +226,7 @@ export default function App() {
     setQuestions((prev) => [
       ...prev,
       {
-        id: `q-custom-${Date.now()}`,
+        id: createCustomId('q-custom'),
         question,
         priority,
         related_to: 'Custom',

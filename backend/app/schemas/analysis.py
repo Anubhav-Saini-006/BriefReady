@@ -21,7 +21,11 @@ PriorityType = Literal["high", "medium"]
 class AnalyzeRequest(BaseModel):
     """Incoming project request analysis payload."""
 
-    project_request: str = Field(..., description="Raw client project request text")
+    project_request: str = Field(
+        ...,
+        max_length=50000,
+        description="Raw client project request text",
+    )
 
 
 class ConfirmedRequirement(BaseModel):

@@ -1,15 +1,31 @@
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '')
+const HEALTH_TIMEOUT_MS = 15000
+const ANALYZE_TIMEOUT_MS = 65000
 
 function buildUrl(path) {
   return API_BASE_URL ? `${API_BASE_URL}${path}` : path
 }
 
+async function fetchWithTimeout(url, options, timeoutMs) {
+  const controller = new AbortController()
+  const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs)
+  try {
+    return await fetch(url, { ...options, signal: controller.signal })
+  } finally {
+    window.clearTimeout(timeoutId)
+  }
+}
+
 export async function checkHealth() {
   try {
-    const response = await fetch(buildUrl('/api/health'), {
-      method: 'GET',
-      headers: { Accept: 'application/json' },
-    })
+    const response = await fetchWithTimeout(
+      buildUrl('/api/health'),
+      {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+      },
+      HEALTH_TIMEOUT_MS
+    )
     if (!response.ok) {
       return { ok: false, groq_configured: false }
     }
@@ -23,15 +39,24 @@ export async function checkHealth() {
 export async function analyzeProjectRequest(projectRequest) {
   let response
   try {
-    response = await fetch(buildUrl('/api/analyze'), {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
+    response = await fetchWithTimeout(
+      buildUrl('/api/analyze'),
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({ project_request: projectRequest }),
       },
-      body: JSON.stringify({ project_request: projectRequest }),
-    })
-  } catch {
+      ANALYZE_TIMEOUT_MS
+    )
+  } catch (err) {
+    if (err?.name === 'AbortError') {
+      throw new Error(
+        'The analysis request timed out. If the backend server is waking up, please wait a few seconds and try again.'
+      )
+    }
     throw new Error(
       'Unable to reach the BriefReady backend server. Make sure the FastAPI server is running and try again.'
     )

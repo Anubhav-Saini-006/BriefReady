@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Check, Copy, FileText, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import { copyToClipboard, formatBriefAsPlainText } from '../utils/clipboard'
 
@@ -84,16 +84,24 @@ export default function EditableBriefPanel({
   onResetBrief,
 }) {
   const [copyStatus, setCopyStatus] = useState(null)
+  const copyTimerRef = useRef(null)
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current)
+    }
+  }, [])
 
   const handleCopyBrief = async () => {
     const plainText = formatBriefAsPlainText(briefDraft, deliverables, questions)
     const result = await copyToClipboard(plainText)
+    if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current)
     if (result.ok) {
       setCopyStatus({ ok: true, message: 'Entire brief copied to clipboard!' })
     } else {
       setCopyStatus({ ok: false, message: result.error })
     }
-    setTimeout(() => setCopyStatus(null), 2500)
+    copyTimerRef.current = window.setTimeout(() => setCopyStatus(null), 2500)
   }
 
   return (

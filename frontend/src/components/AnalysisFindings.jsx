@@ -10,7 +10,7 @@ const CATEGORY_LABELS = {
   other: 'Requirement',
 }
 
-export function ConfirmedCard({ confirmed, onSelectEvidence }) {
+export function ConfirmedCard({ confirmed, onSelectEvidence, onToggleEvidence }) {
   return (
     <section className="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -36,7 +36,7 @@ export function ConfirmedCard({ confirmed, onSelectEvidence }) {
               key={item.id}
               onMouseEnter={() => onSelectEvidence(item.evidence)}
               onMouseLeave={() => onSelectEvidence(null)}
-              onClick={() => onSelectEvidence(item.evidence)}
+              onClick={() => onToggleEvidence(item.evidence)}
               className="cursor-pointer rounded-xl border border-emerald-200/80 bg-emerald-50/30 p-4 transition hover:border-emerald-300 hover:bg-emerald-50/60 dark:border-emerald-900/70 dark:bg-emerald-950/20 dark:hover:border-emerald-700 dark:hover:bg-emerald-950/40"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -69,7 +69,7 @@ export function ConfirmedCard({ confirmed, onSelectEvidence }) {
   )
 }
 
-export function UnclearCard({ unclear, onSelectEvidence }) {
+export function UnclearCard({ unclear, onSelectEvidence, onToggleEvidence }) {
   return (
     <section className="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -97,7 +97,7 @@ export function UnclearCard({ unclear, onSelectEvidence }) {
                 key={item.id}
                 onMouseEnter={() => onSelectEvidence(item.evidence)}
                 onMouseLeave={() => onSelectEvidence(null)}
-                onClick={() => onSelectEvidence(item.evidence)}
+                onClick={() => onToggleEvidence(item.evidence)}
                 className={`cursor-pointer rounded-xl border p-4 transition ${
                   isConflict
                     ? 'border-rose-200 bg-rose-50/40 hover:border-rose-300 dark:border-rose-900/70 dark:bg-rose-950/20 dark:hover:border-rose-700'

@@ -1,26 +1,38 @@
-"""API endpoint tests covering validation, mocked Groq responses, and failure handling."""
+"""API endpoint tests covering validation, security headers, rate limiting, and error handling."""
 
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
+import pytest
 
 from app.config import Settings, get_settings
 from app.main import app
 from app.services.groq_client import AnalyzerServiceError
+from app.utils.rate_limiter import rate_limiter
 
 client = TestClient(app)
 
 
-def _override_settings(key: str = "gsk_test_key"):
+@pytest.fixture(autouse=True)
+def reset_rate_limiter():
+    """Keep rate limiter state isolated across tests."""
+    rate_limiter.reset()
+    yield
+    rate_limiter.reset()
+
+
+def _override_settings(key: str = "gsk_test_key", rate_limit_requests: int = 20):
     return Settings(
         groq_api_key=key,
-        groq_model="llama-3.3-70b-versatile",
+        groq_model="openai/gpt-oss-120b",
         min_request_chars=10,
         max_request_chars=10000,
+        rate_limit_requests=rate_limit_requests,
+        rate_limit_window_seconds=60,
     )
 
 
-def test_health_endpoint():
+def test_health_endpoint_and_security_headers():
     app.dependency_overrides[get_settings] = lambda: _override_settings("")
     try:
         res = client.get("/api/health")
@@ -28,6 +40,9 @@ def test_health_endpoint():
         body = res.json()
         assert body["status"] == "ok"
         assert body["groq_configured"] is False
+        assert res.headers.get("x-content-type-options") == "nosniff"
+        assert res.headers.get("x-frame-options") == "DENY"
+        assert res.headers.get("referrer-policy") == "strict-origin-when-cross-origin"
     finally:
         app.dependency_overrides.clear()
 
@@ -43,6 +58,9 @@ def test_analyze_rejects_empty_and_short_requests():
 
         long_res = client.post("/api/analyze", json={"project_request": "a" * 10001})
         assert long_res.status_code == 400
+
+        huge_res = client.post("/api/analyze", json={"project_request": "a" * 50001})
+        assert huge_res.status_code == 422
     finally:
         app.dependency_overrides.clear()
 
@@ -124,6 +142,7 @@ def test_analyze_validates_and_returns_structured_output():
         with patch("app.services.analyzer.call_groq_analysis", return_value=mocked_llm_json):
             res = client.post("/api/analyze", json={"project_request": sample_request})
         assert res.status_code == 200
+        assert res.headers.get("cache-control") == "no-store"
         body = res.json()
         assert body["original_request"] == sample_request
         assert body["confirmed_requirements"][0]["evidence"] == "website"
@@ -146,5 +165,21 @@ def test_analyze_propagates_groq_service_error():
             )
         assert res.status_code == 502
         assert res.json()["detail"] == "Invalid API key."
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_analyze_enforces_rate_limit():
+    app.dependency_overrides[get_settings] = lambda: _override_settings(rate_limit_requests=2)
+    try:
+        with patch("app.services.analyzer.call_groq_analysis", return_value={"brief": {"overview": "ok"}}):
+            r1 = client.post("/api/analyze", json={"project_request": "Build a modern website."})
+            r2 = client.post("/api/analyze", json={"project_request": "Build a modern website."})
+            r3 = client.post("/api/analyze", json={"project_request": "Build a modern website."})
+
+        assert r1.status_code == 200
+        assert r2.status_code == 200
+        assert r3.status_code == 429
+        assert r3.headers.get("retry-after") is not None
     finally:
         app.dependency_overrides.clear()

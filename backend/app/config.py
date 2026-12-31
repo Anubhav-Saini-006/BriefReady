@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     max_request_chars: int = 10000
     min_request_chars: int = 10
     groq_timeout_seconds: int = 45
+    rate_limit_requests: int = 20
+    rate_limit_window_seconds: int = 60
 
     model_config = SettingsConfigDict(
         env_file=str(BACKEND_DIR / ".env"),

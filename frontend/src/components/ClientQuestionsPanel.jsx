@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Check, Copy, MessageSquareQuote, Plus, Trash2 } from 'lucide-react'
 import { copyToClipboard, formatQuestionsAsPlainText } from '../utils/clipboard'
 
@@ -13,26 +13,39 @@ export default function ClientQuestionsPanel({
   const [newPriority, setNewPriority] = useState('high')
   const [copiedId, setCopiedId] = useState(null)
   const [copyAllStatus, setCopyAllStatus] = useState(null)
+  const copyOneTimerRef = useRef(null)
+  const copyAllTimerRef = useRef(null)
+
+  useEffect(() => {
+    return () => {
+      if (copyOneTimerRef.current) window.clearTimeout(copyOneTimerRef.current)
+      if (copyAllTimerRef.current) window.clearTimeout(copyAllTimerRef.current)
+    }
+  }, [])
 
   const handleCopyOne = async (item) => {
     const res = await copyToClipboard(item.question)
+    if (copyOneTimerRef.current) window.clearTimeout(copyOneTimerRef.current)
     if (res.ok) {
       setCopiedId(item.id)
-      setTimeout(() => setCopiedId((prev) => (prev === item.id ? null : prev)), 2000)
+      copyOneTimerRef.current = window.setTimeout(() => setCopiedId(null), 2000)
     } else {
+      if (copyAllTimerRef.current) window.clearTimeout(copyAllTimerRef.current)
       setCopyAllStatus({ ok: false, message: res.error })
+      copyAllTimerRef.current = window.setTimeout(() => setCopyAllStatus(null), 2500)
     }
   }
 
   const handleCopyAll = async () => {
     const text = formatQuestionsAsPlainText(questions)
     const res = await copyToClipboard(text)
+    if (copyAllTimerRef.current) window.clearTimeout(copyAllTimerRef.current)
     if (res.ok) {
       setCopyAllStatus({ ok: true, message: 'All questions copied!' })
     } else {
       setCopyAllStatus({ ok: false, message: res.error })
     }
-    setTimeout(() => setCopyAllStatus(null), 2500)
+    copyAllTimerRef.current = window.setTimeout(() => setCopyAllStatus(null), 2500)
   }
 
   const handleAdd = (event) => {

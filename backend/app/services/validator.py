@@ -60,7 +60,7 @@ def validate_and_normalize_analysis(
     confirmed_items: List[ConfirmedRequirement] = []
     raw_confirmed = raw_data.get("confirmed_requirements")
     if isinstance(raw_confirmed, list):
-        for idx, item in enumerate(raw_confirmed, start=1):
+        for item in raw_confirmed:
             if not isinstance(item, dict):
                 continue
             title = _clean_str(item.get("title"))
@@ -89,7 +89,7 @@ def validate_and_normalize_analysis(
 
     # 2. Unclear requirements (must have verified exact evidence; otherwise downgrade/drop)
     unclear_items: List[UnclearRequirement] = []
-    downgraded_missing: List[MissingInformation] = []
+    downgraded_missing: List[Dict[str, str]] = []
     raw_unclear = raw_data.get("unclear_requirements")
     if isinstance(raw_unclear, list):
         for item in raw_unclear:
@@ -108,12 +108,11 @@ def validate_and_normalize_analysis(
             if not verified_evidence:
                 if question:
                     downgraded_missing.append(
-                        MissingInformation(
-                            id=f"miss-dg-{len(downgraded_missing) + 1}",
-                            title=title,
-                            reason=reason,
-                            question=question,
-                        )
+                        {
+                            "title": title,
+                            "reason": reason,
+                            "question": question,
+                        }
                     )
                     warnings.append(
                         f"Moved '{title}' to Missing Information because no exact evidence quote matched the original request."
@@ -138,14 +137,7 @@ def validate_and_normalize_analysis(
     missing_items: List[MissingInformation] = []
     seen_missing_titles: Set[str] = set()
     raw_missing = raw_data.get("missing_information")
-    combined_missing = (raw_missing if isinstance(raw_missing, list) else []) + [
-        {
-            "title": m.title,
-            "reason": m.reason,
-            "question": m.question,
-        }
-        for m in downgraded_missing
-    ]
+    combined_missing = (raw_missing if isinstance(raw_missing, list) else []) + downgraded_missing
     for item in combined_missing:
         if not isinstance(item, dict):
             continue

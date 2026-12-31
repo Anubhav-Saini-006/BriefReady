@@ -1,7 +1,5 @@
 import { AlertCircle, Loader2, Sparkles, Trash2 } from 'lucide-react'
-
-const MAX_CHARS = 10000
-const MIN_CHARS = 10
+import { MAX_REQUEST_CHARS, MIN_REQUEST_CHARS } from '../constants/validation'
 
 const EXAMPLE_REQUESTS = [
   {
@@ -32,7 +30,7 @@ export default function RequestInputScreen({
   onClearError,
 }) {
   const charCount = requestText.length
-  const isOverLimit = charCount > MAX_CHARS
+  const isOverLimit = charCount > MAX_REQUEST_CHARS
 
   const handleLoadExample = (text) => {
     onChangeText(text)
@@ -111,8 +109,10 @@ export default function RequestInputScreen({
                   : 'text-slate-500 dark:text-slate-400'
               }
             >
-              {charCount.toLocaleString()} / {MAX_CHARS.toLocaleString()} characters
-              {charCount > 0 && charCount < MIN_CHARS && ` (minimum ${MIN_CHARS} characters)`}
+              {charCount.toLocaleString()} / {MAX_REQUEST_CHARS.toLocaleString()} characters
+              {charCount > 0 &&
+                charCount < MIN_REQUEST_CHARS &&
+                ` (minimum ${MIN_REQUEST_CHARS} characters)`}
             </span>
             <span className="text-slate-400 dark:text-slate-500">
               Original wording is preserved for verification.
