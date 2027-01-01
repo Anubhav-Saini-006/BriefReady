@@ -1,5 +1,7 @@
 # BriefReady
 
+Live link: https://brief-ready-eosin-six.vercel.app/
+
 **Turn vague project requests into clear, evidence-backed, editable project briefs.**
 
 Built for **Team Dr. Doom** (Solo Developer: Anubhav Saini) for the BriefReady hackathon challenge.
